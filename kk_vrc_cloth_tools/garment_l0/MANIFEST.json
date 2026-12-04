@@ -1,0 +1,140 @@
+{
+ "schema": "kkvrc.garment-l0-manifest/1",
+ "version": "g2",
+ "note": "Frozen numerical modules of kk_vrc_cloth_tools used by L0 (import closure of garment_pipeline and its Blender geometry worker): SHA-256 of the content with LF line endings, equal to the research snapshot garment-body-field-20261012/implementation/kk_vrc_cloth_tools. Moved definitions: verbatim from the research originals (AST-checked by the G1 verify_code.py). Library: Shinano -> KK geometry pair of the research. The four signature_only_modules are not imported by L0; garment_pipeline_store.implementation_signature() fingerprints them (cache keys and manifests only), so they ship verbatim as well.",
+ "frozen_modules_sha256_lf": {
+  "bone_names": "e87e866fae9aad9aa82de2bf905f414daeec91850ab90d0eee666fb5799b3585",
+  "bone_rules": "3eb6871e1767d87bfa11071899eee9caa59723b8b515ac8e186cacb00290813b",
+  "cage_ablation": "a1bb64e03ed12b69c0306e1c61440135d5c4c23feebfd3b54054eba7d23be895",
+  "cage_baseline": "2943d381c61924722c7a2ef0bd5e18fa3b4945643acc8770dda9d003e8de6ea5",
+  "cage_blender": "b56e0b1f1ebdf4e7dde018f7862e7eec7b3c250ca7e0acc0269d11a4831ded81",
+  "cage_density": "58968318949c7e77d666ae05cfd3e8e2390de1255eadf92f00cf48e9c18c9cd5",
+  "cage_field": "881f96c66bacbbae527e55ad0e3ef5a4968fbd1d10146cc2a6930a8cb1c22805",
+  "cage_prealign": "4d5a90336f3065ff43d75bbc347a1a2f9392f2a4226fa75c1a24081e11f00f63",
+  "cage_profiles": "848873ec61e072c0048cc2de48aeae2ba4b1e1f946b124583e96c4749be95076",
+  "cage_refine": "a99851dc9c43fe0ad2bb9b0577f8ea1906dbba6e0b57459b2426f27dc1c79b3c",
+  "garment_contact_refine": "b994f464c9d838f3b2eef78282286a515d54ae8d5fcee0187463feb38ead6c68",
+  "garment_geometry_oracle": "4924b32871309bfabb11c3365d3caf3ac816713f8ce858b4163ccf50e5101b8e",
+  "garment_oracle_worker": "6c723ffaef6483d3a04362f86ed67c13c781a5ff821fe90f381eea439a92bf0c",
+  "garment_pipeline": "d781ce3c74083f54b74f8e54f80d5a9d5789af6c0b3724dae06005279a5eb7d9",
+  "garment_pipeline_store": "de4444660f2899c41f884bdc4dfa11d346cabb0486fadb8a6034f9b0cb13e699",
+  "garment_regions": "a4dde934efcfffd976f3af220ccc9ed06930e138914917e14a4e29f939cffe4e",
+  "garment_shape": "83ca6594f8a106c12c557005c0dd7ab0d85ce2bb56bbfa64646cb5c60108d592",
+  "garment_shape_contact": "820c21aeac9f10803bc7120ca715c8b0475c301e87ef40b05bddb9962f9b9b88",
+  "garment_surface_objectives": "f7aff4c79ecc3f5271c1bf6a0867ab9c3f7125c50d23012cb4764ca3be4d168d",
+  "influence_policy": "9cf4118e527f533d84e85ee2737070d1ed2d615680fd1554a0102bb98583916e",
+  "optimizer_scope": "6e871e31af4fcc831fe4aec51150eeda99068095b02f7dec9deaab0b8a906ac4",
+  "optimizer_validation": "f511ca1e002e05e1f233aa465909bda0d019c2f2a29950e7aed7942eb5128393",
+  "vrc_bone_rules": "89453122ceeec85a9d24173e2a3aec5cd19dee63f5136c2c607cf10e998b4295",
+  "vrc_kk_mapping": "6d70965be0e8916ea4ca5df882d9d7fb51f6fba1f17b8b503e57808661e306e5",
+  "weight_features": "18ffa34cf196774a8fadf6f3b3aac09715335746379d18bea1d526530c9ef56c",
+  "garment_symmetry": "660dbdd974231f982420b5e206f7316f58dce67fe353882b3b2684cb59e1d8d6",
+  "garment_section_fit": "7189bd04231d60100dd6614904000d2b12c9ee5fc4b2d53f7e9f24025bf66ae5",
+  "garment_section_manifold": "9ed5471bf98f6cf5bcd3f91f7a28c32147c4a5d3e4e7120befaba7d64dd4a31f",
+  "garment_detail_proxy": "9696a4da88e30256409f6d98a0beb735dcb000dd3799933dc51c29ffdb890596"
+ },
+ "moved_from": {
+  "lid_rule.py": {
+   "origin": "kk-reference-20261016/scripts/lid_rule.py",
+   "origin_sha256": "d9ac986c4aa5725c9cbc5244ee31d33b5ae4555bc9a2cd691805d7c9d7c69803",
+   "definitions": [
+    "MIN_EDGE",
+    "MIN_GROUP",
+    "lid_mask",
+    "lid_only_vertices",
+    "lid_polygons",
+    "reattach"
+   ]
+  },
+  "lid_rule2.py": {
+   "origin": "kk-reference-20261016/scripts/lid_rule2.py",
+   "origin_sha256": "664d37615932d9ab5429363bba5f7f14e8c20cac29d8172061dd9832f145b856",
+   "definitions": [
+    "MIN_DEPTH",
+    "lid_groups",
+    "lid_mask",
+    "masks_from_groups",
+    "scan_part"
+   ]
+  },
+  "lid_faces.py": {
+   "origin": "kk-reference-20261016/scripts/lid_faces.py",
+   "origin_sha256": "a472da77877e7d12aaba2bb59c4b51b8bec513dcbbb5d4442798793029d145b4",
+   "definitions": [
+    "lid_only_rings",
+    "reattach_rings",
+    "solver_faces",
+    "triangle_owner"
+   ]
+  },
+  "foot_correction.py": {
+   "origin": "kk-reference-20261016/doc30-local/foot_correction.py",
+   "origin_sha256": "8f09a49b2387853193272b6eb5ff2817ff50a7d330cdd23f5d984f148b202554",
+   "definitions": [
+    "EPS",
+    "FORE_FRACTION",
+    "FootCorrection",
+    "REACH_COVERAGE",
+    "_frame",
+    "classify_and_delta"
+   ]
+  },
+  "attachment.py": {
+   "origin": "garment-body-field-20261012/implementation/kk_vrc_cloth_tools/garment_pipeline_blender.py",
+   "origin_sha256": "ee9b3c4044e26183cbcf30623594bdd83cdb623871d1236b0a0836a3c7478d0c",
+   "definitions": [
+    "attachment_semantics"
+   ]
+  }
+ },
+ "library_sha256": {
+  "kk-body-reference.json": "df5118a2b60819442638d6f3606b147f20a5452ae5dd40be68d70614b507b217",
+  "kk-body-reference.npz": "bec4a769b8ddae82768c4bfc14e007b4b208f7c5c120c308b0e10d274b5322ce",
+  "kk-flat-baseline.json": "f2cfb5b85b8e51fd1c465ef4fc5a7f74938cc51c670759a1653788b906286239",
+  "kk-medium.json": "1f6ebc0489cea6bf8b3594afda53e9f265064d358730b372ac5029cedf587135",
+  "target-body.npz": "c23b0b2b56adafc283f04e043fd47d9958469c64d793923aeb95abbf17082ead"
+ },
+ "requirements_lock": [
+  "numpy==2.5.3",
+  "scipy==1.18.1",
+  "osqp==1.1.3",
+  "trimesh==5.1.0",
+  "rtree==1.4.1"
+ ],
+ "presets": {
+  "L0": "research L0 (docs 23/25/26)",
+  "L0+C": "L0 + foot correction C (doc 31), Shinano -> KK only; default"
+ },
+ "signature_only_modules": [
+  "garment_symmetry",
+  "garment_section_fit",
+  "garment_section_manifold",
+  "garment_detail_proxy"
+ ],
+ "g2": {
+  "note": "G2 end-to-end tool (plan G2, research commit fb4c72a): exporter, job building and input gate, background fit process, write-back and panel. New code, not frozen; the frozen modules and the G1 runner are unchanged. Library additions: shinano-rig.json (reference Shinano bone heads for the similarity registration, from Armature.shinano of the research scene) and kk-body-reference (KK bodies o_body_a_0 and bodysuit06COCC in the identity rest pose, for the write-back check).",
+  "modules": [
+   "attachment.py (moved verbatim: garment_pipeline_blender.attachment_semantics)",
+   "blender_export.py",
+   "prepare.py",
+   "diagnostics.py",
+   "process.py",
+   "environment.py",
+   "blender_writeback.py",
+   "ui.py",
+   "shinano_reference.py (G2.1: Shinano side of the library generated from the user's Shinano import)"
+  ],
+  "cli": "cli.py fit RUN_DIR --blender EXE [--preset]"
+ },
+ "generated_shinano_reference": {
+  "note": "G2.1 (research doc G2.1, user decisions 03-04/12/2026): the add-on ships no Shinano data. The Shinano side of the library is generated in the user's Blender from their own Shinano 1.02 import (garment_l0/shinano_reference.py) and cached in the user data folder. Generated in the research scene cage-ablation-flat-20261002/before-flat-foot-ablation.blend with Blender 5.2.0 it reproduces these research files byte for byte (G2.1 V1); the hashes identify them without containing any geometry.",
+  "research_scene_sha256": {
+   "shinano-body.npz": "a7c465c87d95cb4e5b4ac9c5ec1d484be380d1a78af9a3a8277448699e668b22",
+   "shinano-medium.json": "4477f0b8990f8dfe6c0bd8ec478f8f23cd4667c6b2687038696fd5aac9844eb9",
+   "shinano-medium-prealigned.json": "cb0cd08e49428ed72368e531c32aa2604c99d30404f68cf4b96d16e510135023",
+   "shinano-prealign.json": "bd9ba4bf8867d55c2bcbdf9ec982bde7a8c4c65771d06deb66afff15760b14ee"
+  },
+  "research_rig_heads_file_sha256": "761db6c74c0527ed689065c19aafb80be570ec902dd7eed57f22c2844d50ba99",
+  "research_pair_sha256": "ab44832723e62109a3e0a5b0b903a4b437ff57bfdaa7c1016d4839e6d209334c"
+ }
+}

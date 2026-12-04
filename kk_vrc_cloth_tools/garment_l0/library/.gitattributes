@@ -1,0 +1,2 @@
+# Library files are hash-checked by load_bundle: never convert line endings.
+* -text

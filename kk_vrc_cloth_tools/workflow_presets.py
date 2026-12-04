@@ -39,6 +39,19 @@ def discover_roots(parents, roles, weighted, known_body=()):
     return result
 
 
+# Hinge joints flex one way only; the opposite sign is hyperextension, never a training pose.
+# Slot -> (end-joint slot, anatomical direction the end joint moves while flexing).
+HINGE_FLEXION={'LOWER_ARM_L':('HAND_L','front'),'LOWER_ARM_R':('HAND_R','front'),
+               'LOWER_LEG_L':('FOOT_L','back'),'LOWER_LEG_R':('FOOT_R','back')}
+
+def flexion_sign(axis,joint,end,toward):
+    """+1 if a positive rotation about axis moves end (around joint) towards toward, else -1."""
+    v=[e-j for e,j in zip(end,joint)]
+    moved=(axis[1]*v[2]-axis[2]*v[1],axis[2]*v[0]-axis[0]*v[2],axis[0]*v[1]-axis[1]*v[0])
+    d=sum(a*b for a,b in zip(moved,toward))
+    if abs(d)<=1e-6*sum(x*x for x in v)**.5:raise ValueError('Hinge rotation axis cannot determine a flexion direction; configure this pose manually')
+    return 1 if d>0 else -1
+
 # axis names refer to an anatomical rest frame, not fixed world XYZ.
 def motion_templates(preset):
     out=[]

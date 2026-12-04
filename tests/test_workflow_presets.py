@@ -17,6 +17,15 @@ class PresetTests(unittest.TestCase):
         self.assertTrue(all(row[-1] for row in p.motion_templates('WRIST')))
         self.assertFalse(any(row[-1] for row in p.motion_templates('FULL')))
         self.assertEqual(len(p.motion_templates('FULL')),15)
+    def test_hinge_flexion_sign_follows_anatomy_not_side(self):
+        front,back,up,left=(0,-1,0),(0,1,0),(0,0,1),(1,0,0)
+        # T-pose elbows (character faces -Y): flexion brings each hand forward.
+        self.assertEqual(p.flexion_sign(up,(.3,0,1.4),(.6,0,1.4),front),-1)
+        self.assertEqual(p.flexion_sign(up,(-.3,0,1.4),(-.6,0,1.4),front),1)
+        # Knee: flexion moves the foot backwards.
+        self.assertEqual(p.flexion_sign(left,(.1,0,.5),(.1,0,.1),back),1)
+        with self.assertRaises(ValueError):p.flexion_sign(up,(0,0,1),(0,0,0),front)
+        self.assertEqual({v[0] for v in p.HINGE_FLEXION.values()},{'HAND_L','HAND_R','FOOT_L','FOOT_R'})
     def test_unweighted_organizational_root(self):
         parents={'Body':None,'Container':'Body','A':'Container','A1':'A','B':'Container','B1':'B'}
         roles={'Body':'BODY','A1':'REVIEW','B1':'REVIEW'}

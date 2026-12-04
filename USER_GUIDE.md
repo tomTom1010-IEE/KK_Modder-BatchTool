@@ -2,7 +2,7 @@
 
 [Project showcase](README.md) · [Technical report](docs/technical-report.md)
 
-**Updated for source version 2.5.1, September 28, 2026**, including total-influence controls and the Stage 3 panel-drawing fix. Updating the add-on does not automatically modify existing scene weights or repair earlier results.
+**Updated for source version 2.6.0, December 4, 2026**: adds Garment Fit (L0) static fitting in its own **garment fit** tab (§2a), and fixes two weight-solver issues (a trust-region-capped step no longer ends the contact loop early; elbow/knee training poses sample flexion only). 2.5.1 (September 28, 2026) added the total-influence controls and the Stage 3 panel-drawing fix. Updating the add-on does not automatically modify existing scene weights or repair earlier results.
 
 The garment execution controls below follow the current source UI. English labels have Simplified Chinese localization; see [localization notes](LOCALIZATION.md). Older screenshots and the historical [0.2.20 workflow notes](docs/WEIGHT_WORKFLOW_0_2_20_CN.md) may use different wording. Repository changes take effect in Blender only after updating the installed add-on and reloading it.
 
@@ -10,7 +10,7 @@ The garment execution controls below follow the current source UI. English label
 
 The declared minimum is Blender 4.3. Local case studies used Blender 5.2; not every intervening version has been verified.
 
-1. Download the appropriate package from [Releases](https://github.com/tomTom1010-IEE/KK_Modder-BatchTool/releases). To build from source, run `python tools/build_addon.py /path/to/kk_vrc_cloth_tools-2.5.1.zip`, replacing the output path with your preferred location. The builder includes the required bone-profile JSON files. Do not ZIP only the source package folder or install the entire repository ZIP.
+1. Download the appropriate package from [Releases](https://github.com/tomTom1010-IEE/KK_Modder-BatchTool/releases). To build from source, run `python tools/build_addon.py /path/to/kk_vrc_cloth_tools-2.6.0.zip`, replacing the output path with your preferred location. The builder includes the required bone-profile JSON files and the Garment Fit data files (reference library and locked requirements). Do not ZIP only the source package folder or install the entire repository ZIP.
 2. Use **Edit → Preferences → Add-ons → Install from Disk…** and enable **KK/VRC Cloth Tools**. Reload the add-on or restart Blender after upgrading; check the installed version.
 3. Press **N** in the 3D Viewport and open **KK/VRC Tools**.
 
@@ -22,7 +22,7 @@ The declared minimum is Blender 4.3. Local case studies used Blender 5.2; not ev
 | Manual Editing | Bone grafting, chain editing, glove alignment, and utilities |
 | Pre-export Dynamic Bone Cleanup | Protect KK body bones and clean complete non-body root chains |
 
-MMD preparation uses a separate **model preprocess** tab.
+MMD preparation uses a separate **model preprocess** tab. Static fitting (Garment Fit L0, §2a) uses its own **garment fit** tab.
 
 ### Solver environment: automatic detection and one-click setup
 
@@ -67,6 +67,54 @@ The implementation is in [`bone_names.py`](kk_vrc_cloth_tools/bone_names.py), se
 The original and fitted garment must have vertex correspondence; the source and target bodies may have different topology. Weight processing does not perform static fitting. Save the project first. Input meshes must be editable and must not share Mesh data. The standard optimizer requires a single Armature modifier and verifiable linear blend skinning.
 
 Active shape keys, envelopes, Preserve Volume skinning, complex drivers or constraints, and animation require separate preparation or evaluation support. Do not delete them just to bypass checks. MMD preprocessing does not necessarily make an asset optimizer-ready.
+
+## 2a. Static fitting with Garment Fit (L0)
+
+The **Garment Fit (L0)** panel, in its own **garment fit** sidebar tab, fits Shinano garments onto the reference KK body and produces the *Fitted Garment* input of the weight workflows. It packages the research method L0: a static fit plus cleanup, with the flat-foot correction on by default.
+
+**What you need**
+
+- **Your own Shinano 1.02** (`Shinano.fbx` from `Shinano_ver1.02_AMSv0.0.12`). The add-on contains no Shinano data: the Shinano side of the reference is generated once from your copy (step 2). Other Shinano versions are refused.
+- **The default female KK body**, imported at ×100 and left unchanged (body mesh and its armature). The panel compares it with the KK reference that ships with the add-on (within 0.1 mm) and stops if it differs.
+- **A garment made for Shinano**, imported from its FBX.
+- **Internet access once**, to install the fitting environment.
+
+**Steps**
+
+1. **Environment:** click *Install garment-fit environment* once. It creates a separate Python 3.12 environment with the exact package versions the method was validated with; the weight solver's environment is not changed.
+2. **Shinano reference (once per computer):** import your `Shinano.fbx` with **File → Import → FBX (.fbx) (Legacy)**, *Animation* off. Choose its `Body_base` as *Shinano body* and click *Generate Shinano reference*.
+   - It takes a few seconds and is stored in your user data folder (`%LOCALAPPDATA%\KKModderBatchTool\garment-fit\reference` on Windows), so every project uses it. Your objects are not changed, and you can delete the imported avatar afterwards.
+   - The body is identified by its vertex, face, vertex-group and shape-key counts and by hashes of its topology and names; a different version is refused with the reason.
+3. **Garment:** import the garment's FBX the same way: Legacy importer, *Animation* off. The newer *FBX (.fbx)* importer has not been validated. Choose the garment armature, click *Collect parts* and check each role:
+   - *Fit*: cleaned by L0 (default);
+   - *Prealign only*: shoes, accessories, wings, bags and hand-held items, moved with the body correspondence only;
+   - *Skip*: not exported, for example a body bound to the same armature.
+
+   Shape keys keep their values. Heel keys are set to 0 during the export (flat-foot baseline) and restored afterwards.
+4. **KK target:** choose the KK armature and the KK body.
+5. **Fit:** save the project first; each run is kept in `//garment_fit/<run>/` beside the .blend (job, log, solver states, reports). The fit runs in the background, about 5–10 minutes per outfit on a desktop CPU, and you can keep working. *Cancel* stops it together with its background Blender worker. Opening another file or quitting Blender also stops it; there is no resume, so fit again.
+6. **Result:** review the diagnostics. Parts listed as *still moving* ended the solve with a last step of 1 mm or more and deserve a close look.
+   - *Write back fitted copies* creates `<part>.L0` copies in a new collection: same topology, UVs, materials and vertex groups, custom normals carried over vertex by vertex, bound to the KK armature by one Armature modifier. The originals stay unchanged.
+   - Hide the original garment to see the fit.
+   - To write back again, delete the `.L0` collection first. The run folder is reused, so no new fit is needed.
+
+**Weights next:** the copies keep the Shinano vertex groups, so they do not follow the KK armature until weights are transferred. The weight workflows take the original garment as *Original Garment*, the `.L0` copy as *Fitted Garment* and the KK body as *Target Body*. They need the garment and the body in the same rest pose, so put the KK armature in its rest pose first. This hand-over has not been validated end to end yet.
+
+**Limitations**
+
+- Only Shinano 1.02 → the reference KK body. Other source avatars need a new geometry pair.
+- **Shoes** are only prealigned; they are not fitted to the KK foot. Most Shinano shoes are heeled designs, so on KK's flat foot the toes come through the shoe front and the soles sit too low (only near-flat shoes come close). The default foot correction lengthens stockings to cover KK's toes but does not move shoes, so with shoes worn the stocking tips can also pass the shoe front (about 7–14 mm in the research outfits). Fit shoes by hand until a shoe stage is added.
+- On the same platform the add-on reproduces the research results bit for bit. Parts that end *still moving* can differ by up to a few millimetres between computers, or between Shinano imports, because the unconverged solve amplifies tiny numerical differences.
+
+**Troubleshooting**
+
+| Message | What to do |
+|---|---|
+| *This is not the validated Shinano body …* | Choose `Body_base` of an unmodified Shinano 1.02 import; the message lists what differs. |
+| *… is not the reference KK body …* | Use the default female KK body at ×100, unmodified, at its imported placement, with its shape keys at 0. |
+| *Generate the Shinano reference first* | Do step 2 once. |
+| *The garment-fit environment is not installed yet* | Click *Install garment-fit environment*. |
+| *Fit failed (exit code …)* | Click *Open run folder* and read `fit.log`. |
 
 ## 3. Dynamic garments: beginner workflow
 
@@ -208,7 +256,7 @@ Garments produce initial, macro, and terminal copies; shoes produce A and an acc
 |---|---|
 | Missing direction/random settings | Expand manual directions, pose editing, or advanced settings |
 | Old Step 1–5 interface | Check installed path, version, and reload status; repository changes do not update Blender's installed copy |
-| Stage 3 shows only its title; shoe controls may also stop drawing | This is not a foldout. Install the current 2.5.1 source patch and reload/restart Blender. An earlier draw callback tried to write `influence_version` during drawing, producing `Writing to ID classes in this context is not allowed`; the patch makes drawing read-only. Do not clear your configuration to work around it. |
+| Stage 3 shows only its title; shoe controls may also stop drawing | This is not a foldout. Install 2.5.1 or later and reload/restart Blender. An earlier draw callback tried to write `influence_version` during drawing, producing `Writing to ID classes in this context is not allowed`; the patch makes drawing read-only. Do not clear your configuration to work around it. |
 | An old file unexpectedly defaults to Four after a partial hot reload | Check the actual installed package and perform a complete reload/restart so the saved-configuration migration callback is registered. Review the policy before preparing weights. |
 | Solve succeeded but `RUNTIME_REVIEW_REQUIRED` remains | Inspect unchanged over-limit vertices. Motion/contact acceptance does not certify four-influence compatibility. |
 | Scan still describes a previous object or weights | Run **Scan influence counts** on the current workflow result again; inspect the object name in the report. |

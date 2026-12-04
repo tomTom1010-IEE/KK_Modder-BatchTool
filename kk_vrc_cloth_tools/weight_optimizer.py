@@ -284,6 +284,7 @@ def solve(rest, matrices, initial, reference, regions, budgets, fixed_mask,
         contact=sparse.coo_matrix((cv,(cr,cc)),shape=(len(cl),count)).tocsc()
         a=sparse.vstack([eq,ident,contact],format='csc')
         lower=np.maximum(0,bound_anchor[vi,bi]-limits[vi]);upper=np.minimum(1,bound_anchor[vi,bi]+limits[vi])
+        box_lower,box_upper=lower,upper
         if surfaces:lower=np.maximum(lower,x-trust);upper=np.minimum(upper,x+trust)
         lo=np.r_[budget_rhs,lower,cl]
         hi=np.r_[budget_rhs,upper,np.full(len(cl),np.inf)]
@@ -296,6 +297,10 @@ def solve(rest, matrices, initial, reference, regions, budgets, fixed_mask,
                         'contact_constraints':len(cl),'unadjustable_contact_vertices':unadjustable})
         if solution.info.status_val!=1:
             return current,{'status':'subproblem_failed','accepted':False,'history':history}
+        # The trust region keeps contact linearizations local; it must not cap the total correction.
+        # A step that ends on a trust bound tighter than the box is truncated and needs another iteration.
+        trust_active=bool(surfaces) and bool(np.any(((solution.x<=lower+1e-7)&(lower>box_lower+1e-7))|((solution.x>=upper-1e-7)&(upper<box_upper-1e-7))))
+        history[-1]['trust_active']=trust_active
         # Tiny numerical residuals are repaired only within the same free category.
         x=np.maximum(solution.x,0)
         for v in np.where(active)[0]:
@@ -310,7 +315,9 @@ def solve(rest, matrices, initial, reference, regions, budgets, fixed_mask,
         if fixed_conflicts:break
         candidate=frozen.copy();candidate[vi,bi]=x
         pos=skin(rest,matrices,candidate)
-        if all(not len(samples_by_pose[k][0]) or np.min(sf.nearest(np.sum(pos[k,samples_by_pose[k][0]]*samples_by_pose[k][1][:,:,None],axis=1))[2])>=clearance-contact_tolerance for k,sf in surfaces.items()):break
+        contacts_ok=all(not len(samples_by_pose[k][0]) or np.min(sf.nearest(np.sum(pos[k,samples_by_pose[k][0]]*samples_by_pose[k][1][:,:,None],axis=1))[2])>=clearance-contact_tolerance for k,sf in surfaces.items())
+        if contacts_ok and not trust_active:break
+    trust_limited=bool(history and history[-1].get('trust_active'))
     out=frozen.copy();out[vi,bi]=x
     if np.max(abs(out[fixed]-w0[fixed]),initial=0)>1e-12:raise RuntimeError('Fixed weights changed')
     for r in range(budgets.shape[1]):
@@ -321,7 +328,7 @@ def solve(rest, matrices, initial, reference, regions, budgets, fixed_mask,
     return out,{'status':'fixed_contact_conflict' if fixed_conflicts else 'solved','accepted':False,'requires_independent_validation':True,
                 'fixed_contact_conflicts':fixed_conflicts,
                 'excluded_contact_vertices':int(excluded.sum()),
-                'variables':count,'history':history,'baseline_rms':metric(baseline),'candidate_rms':metric(posed),
+                'variables':count,'history':history,'trust_limited':trust_limited,'baseline_rms':metric(baseline),'candidate_rms':metric(posed),
                 'contact_proxy':contacts,'max_weight_change':float(np.max(abs(out-w0)))}
 
 

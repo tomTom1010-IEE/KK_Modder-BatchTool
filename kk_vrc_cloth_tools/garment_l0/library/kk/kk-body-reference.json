@@ -1,0 +1,85 @@
+{
+ "schema": "kkvrc.garment-kk-body-reference/1",
+ "tolerance_m": 0.0001,
+ "note": "Evaluated with each rig in the identity rest pose. The cage fingerprints in kk-medium.json were taken in the stored pose of the scene, so they differ: o_body_a_0 by up to 5.1 mm (nipple shape bones cf_s_bnip025_L/R only), bodysuit06COCC by less than 1 micrometre (tools/kk_pose_survey.py). The fitted garments are in this rest space.",
+ "source": {
+  "scene": "scene.blend",
+  "scene_sha256": "ca5bbeca42660707b935336c26b8c198e9dec41af824e3490762a82a091500f6",
+  "blender": "5.2.0 LTS",
+  "script": "garment-solidify-g2-20261201/tools/make_kk_body_reference.py"
+ },
+ "bodies": {
+  "o_body_a_0": {
+   "role": "feet_reference",
+   "mesh": "Mesh",
+   "vertices": 8302,
+   "polygons": 14028,
+   "rig": "Armature.KK",
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     7.549790126404332e-08,
+     -1.0,
+     8.633184478412659e-08
+    ],
+    [
+     0.0,
+     1.0,
+     7.549790126404332e-08,
+     1.1434999704360962
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "recomputed_fingerprint": "df3ad7559b9f8ed3c05809bc3764c3c0ba9676633c2d4ce793f84a13e567d651",
+   "cage_fingerprint": "f181c1673ff9a687cb8de7c16c42d3350831e814628d6f8dff7cbbb03d1f8b83",
+   "fingerprint_equal": false
+  },
+  "bodysuit06COCC": {
+   "role": "reference_body",
+   "mesh": "网格.113",
+   "vertices": 7532,
+   "polygons": 14702,
+   "rig": "bodysuit06CC",
+   "matrix_world": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     2.384185791015625e-07,
+     -1.0,
+     2.726316665757622e-07
+    ],
+    [
+     0.0,
+     1.0,
+     2.3841860752327193e-07,
+     1.1435000896453857
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "recomputed_fingerprint": "ce591ef8eb9e71d639b8e50c0c0be1f215091ced2806d1802964987f3b2da1dd",
+   "cage_fingerprint": "76e2ca1ad2669c5cccc071add37d3f61402816abeefa87a46efe3e2c65bd5fb8",
+   "fingerprint_equal": false
+  }
+ }
+}

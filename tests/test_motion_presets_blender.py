@@ -28,6 +28,24 @@ p.motion_preset='UPPER';w.generate_motions(p);assert len(p.motions)==9
 chest=next(x for x in p.motions if x.source=='Chest')
 assert [(part.name,part.factor) for part in chest.target_parts]==[('cf_j_spine02',.5),('cf_j_spine03',.5)]
 assert tuple(chest.axis)!=tuple(chest.target_axis)
+def front(rig):
+    head=lambda n:rig.matrix_world@rig.data.bones[n].head_local
+    return (head('Upper_arm.L')-head('Upper_arm.R')).cross(head('Neck')-head('Spine')).normalized()
+def flexes_forward(x):
+    from mathutils import Vector
+    for rig,axis in [(sr,x.axis),(tr,x.target_axis)]:
+        side=x.source[-1]
+        v=rig.matrix_world@rig.data.bones['Hand.'+side].head_local-rig.matrix_world@rig.data.bones['Lower_arm.'+side].head_local
+        if Vector(axis).cross(v).dot(front(rig))<=0:return False
+    return True
+elbows=[x for x in p.motions if x.source.startswith('Lower_arm')]
+assert len(elbows)==2 and all(x.one_sided and flexes_forward(x) for x in elbows)
+macro=w.poses(p,False)
+assert all(ctrl['degrees']>=0 for pose in macro for ctrl in pose['controls'] if ctrl['source'][0][0].startswith('Lower_arm'))
+assert any(ctrl['degrees']<0 for pose in macro for ctrl in pose['controls'] if ctrl['source'][0][0].startswith('Upper_arm'))
+legacy=elbows[0];legacy.one_sided=False;legacy.axis=[-a for a in legacy.axis];legacy.target_axis=[-a for a in legacy.target_axis]
+assert not flexes_forward(legacy)
+w.generate_motions(p);assert legacy.one_sided and flexes_forward(legacy)
 chest.angle=11;w.generate_motions(p);assert len(p.motions)==9 and chest.angle==11
 p.motion_preset='WRIST';w.generate_motions(p);assert len(p.motions)==15
 twist=next(x for x in p.motions if x.endpoint and x.angle==50);assert twist.extra_angle==30

@@ -10,7 +10,7 @@ from . import weights_optimization as optimization, optimizer_validation
 from . import vrc_bone_rules as vr, bone_rules, weights_body
 from .vrc_kk_mapping import VRC_TO_KK_BODY_TARGETS
 from .workflow_regions import resolve_regions
-from .workflow_presets import discover_roots, motion_templates
+from .workflow_presets import discover_roots, motion_templates, HINGE_FLEXION, flexion_sign
 from .region_patterns import suggest_pattern
 from .optimizer_profiles import TERMINAL
 from . import mmd_weight_profiles
@@ -86,6 +86,7 @@ class KKVRC_WFMotion(bpy.types.PropertyGroup):
     target_axis:bpy.props.FloatVectorProperty(name='Target world rotation axis',size=3,default=(0,1,0))
     preset_id:bpy.props.StringProperty()
     extra_angle:bpy.props.FloatProperty(name='Additional training angle (0 disables)',default=0,min=0,max=120)
+    one_sided:bpy.props.BoolProperty(name='Flexion direction only',description='Hinge joint: positive angles flex, negative angles would hyperextend and are not sampled',default=False)
 
 class KKVRC_WorkflowProperties(bpy.types.PropertyGroup):
     __annotations__=influence_blender.properties()
@@ -194,7 +195,7 @@ def dump_settings(p):
     fields={'bones':['name','role','region','weight_target','pose_target','anchor','finger','enabled','semantic','recognition'],
             'targets':['name','region','reviewed','finger','local'],
             'regions':['name','root','mode','vertices','topology','discovered','suggestion','statistics','reviewed_stamp'],
-            'motions':['name','source','target','axis','angle','endpoint','target_axis','separate_axis','preset_id','extra_angle']}
+            'motions':['name','source','target','axis','angle','endpoint','target_axis','separate_axis','preset_id','extra_angle','one_sided']}
     out={k:[{f:list(getattr(x,f)) if f in {'axis','target_axis'} else getattr(x,f) for f in fs} for x in getattr(p,k)] for k,fs in fields.items()}
     for item,x in zip(out['motions'],p.motions):item['target_parts']=[{'name':part.name,'factor':part.factor} for part in x.target_parts]
     out.update(schema=1,source=p.source.name if p.source else None,target=p.target.name if p.target else None,body=p.body.name if p.body else None,
@@ -387,19 +388,38 @@ def generate_motions(p):
         if x.role=='BODY' and x.semantic!='NONE':
             if x.semantic in slots:raise ValueError('Duplicate motion semantic: '+x.semantic)
             slots[x.semantic]=(x.name,x.pose_target)
+    def head(arm,index,slot):
+        name=slots.get(slot,(None,None))[index]
+        if name and name in arm.data.bones:return arm.matrix_world@arm.data.bones[name].head_local
+        return None
     def frames(arm,index):
-        def head(slot):
-            name=slots.get(slot,(None,None))[index]
-            if name and name in arm.data.bones:return arm.matrix_world@arm.data.bones[name].head_local
-            return None
-        pair=next(((head(a),head(b)) for a,b in [('UPPER_ARM_R','UPPER_ARM_L'),('UPPER_LEG_R','UPPER_LEG_L')] if head(a) is not None and head(b) is not None),None)
-        vertical=next(((head(a),head(b)) for a,b in [('HIPS','NECK'),('SPINE','CHEST'),('CHEST','NECK'),('HIPS','CHEST')] if head(a) is not None and head(b) is not None and (head(a)-head(b)).length>1e-6),None)
+        pair=next(((head(arm,index,a),head(arm,index,b)) for a,b in [('UPPER_ARM_R','UPPER_ARM_L'),('UPPER_LEG_R','UPPER_LEG_L')] if head(arm,index,a) is not None and head(arm,index,b) is not None),None)
+        vertical=next(((head(arm,index,a),head(arm,index,b)) for a,b in [('HIPS','NECK'),('SPINE','CHEST'),('CHEST','NECK'),('HIPS','CHEST')] if head(arm,index,a) is not None and head(arm,index,b) is not None and (head(arm,index,a)-head(arm,index,b)).length>1e-6),None)
         if pair is None or vertical is None:raise ValueError('Cannot infer anatomical axes; complete torso and bilateral limb semantics/mappings, or configure poses manually')
         up=(vertical[1]-vertical[0]).normalized();right=pair[1]-pair[0];right-=up*right.dot(up)
         if right.length<1e-6:raise ValueError('Limb and torso directions are degenerate; cannot generate motion axes')
         right.normalize();forward=up.cross(right).normalized()
-        return {'right':right,'forward':forward,'up':up}
+        # Viewer-facing axes: right runs from the right arm to the left arm, forward points into
+        # the screen, i.e. towards the character's back. The character faces -forward.
+        return {'right':right,'forward':forward,'up':up,'front':-forward}
     source_frame=frames(sr,0);target_frame=frames(tr,1)
+    def orient_hinge(slot,saxis,taxis):
+        """Flip each rig's axis so that positive degrees flex the joint on both rigs."""
+        end,toward=HINGE_FLEXION[slot];oriented=[]
+        for arm,index,axis,frame in [(sr,0,saxis,source_frame),(tr,1,taxis,target_frame)]:
+            joint,tip=head(arm,index,slot),head(arm,index,end)
+            if joint is None or tip is None:return None
+            direction=frame['front'] if toward=='front' else -frame['front']
+            oriented.append(axis*flexion_sign(axis,joint,tip,direction))
+        return oriented
+    upgraded=0
+    for x in p.motions:
+        slot,_,axisname=x.preset_id.partition(':');axisname=axisname.split(':')[0]
+        # Earlier hinge presets sampled both signs, i.e. half of them hyperextended the joint.
+        if x.one_sided or slot not in HINGE_FLEXION or axisname not in source_frame:continue
+        oriented=orient_hinge(slot,source_frame[axisname],target_frame[axisname])
+        if oriented is None:continue
+        x.axis,x.target_axis=oriented;x.separate_axis=True;x.one_sided=True;upgraded+=1
     existing={x.preset_id for x in p.motions if x.preset_id};pending=[];missing=[]
     for slot,label,axis,angle,endpoint in motion_templates(p.motion_preset):
         key=slot+':'+axis+':'+str(endpoint)
@@ -407,6 +427,11 @@ def generate_motions(p):
         if slot not in slots or slots[slot][0] not in sr.data.bones or slots[slot][1] not in tr.data.bones:
             missing.append(slot);continue
         src,dst=slots[slot];saxis=source_frame.get(axis);taxis=target_frame.get(axis)
+        one_sided=slot in HINGE_FLEXION
+        if one_sided:
+            oriented=orient_hinge(slot,saxis,taxis)
+            if oriented is None:missing.append(HINGE_FLEXION[slot][0]);continue
+            saxis,taxis=oriented
         if axis=='limb':
             lower='LOWER_ARM_'+slot[-1]
             if lower not in slots:missing.append(lower);continue
@@ -421,12 +446,12 @@ def generate_motions(p):
         parts=[]
         if slot=='CHEST' and dst=='cf_j_spine03' and 'cf_j_spine02' in tr.data.bones and tr.data.bones[dst].parent==tr.data.bones['cf_j_spine02']:
             parts=[('cf_j_spine02',.5),('cf_j_spine03',.5)]
-        pending.append((key,label,src,dst,saxis,taxis,angle,endpoint,parts))
-    for key,label,src,dst,saxis,taxis,angle,endpoint,parts in pending:
-        x=p.motions.add();x.name=label;x.source=src;x.target=dst;x.axis=saxis;x.target_axis=taxis;x.separate_axis=True;x.angle=angle;x.endpoint=endpoint;x.preset_id=key
+        pending.append((key,label,src,dst,saxis,taxis,angle,endpoint,parts,one_sided))
+    for key,label,src,dst,saxis,taxis,angle,endpoint,parts,one_sided in pending:
+        x=p.motions.add();x.name=label;x.source=src;x.target=dst;x.axis=saxis;x.target_axis=taxis;x.separate_axis=True;x.angle=angle;x.endpoint=endpoint;x.preset_id=key;x.one_sided=one_sided
         if endpoint and angle>30:x.extra_angle=30
         for name,factor in parts:part=x.target_parts.add();part.name=name;part.factor=factor
-    p.status=_fmt('Added {v0} preset poses; existing poses preserved.', v0=len(pending))+('Missing mapping; not generated: '+', '.join(sorted(set(missing))) if missing else 'Check pose directions and angles.')
+    p.status=_fmt('Added {v0} preset poses; existing poses preserved.', v0=len(pending))+(_fmt('Updated {v0} hinge poses to the flexion direction only.', v0=upgraded) if upgraded else '')+('Missing mapping; not generated: '+', '.join(sorted(set(missing))) if missing else 'Check pose directions and angles.')
 
 def motion_control(x,degrees):
     parts=[(part.name,part.factor) for part in x.target_parts] or [(x.target,1.)]
@@ -586,15 +611,18 @@ def poses(p,local):
         if not x.source or not x.target or sum(a*a for a in x.axis)<1e-10:raise ValueError('Invalid motion bone or rotation axis')
         angles=sorted({x.angle,p.small_angle}) if local else [x.angle]
         if x.extra_angle>0:angles=sorted(set(angles+[x.extra_angle]))
+        # A hinge pose's negative sign hyperextends the joint, so it is never sampled.
+        signs=[1] if x.one_sided else [-1,1]
         for angle in angles:
-            for sign in [-1,1]:
+            for sign in signs:
                 result.append({'name':f'{x.name}_{i}_{angle*sign:g}','kind':'common','controls':[motion_control(x,angle*sign)]})
-        for sign in [-1,1]:
+        for sign in signs:
             result.append({'name':f'{x.name}_{i}_holdout_{sign}','kind':'holdout','controls':[motion_control(x,x.angle*.57*sign)]})
     if not local:
         rng=np.random.default_rng(31415)
         for i in range(3):
-            controls=[motion_control(x,float(rng.uniform(-.35,.35)*x.angle)) for x in chosen]
+            # Same draws as before; hinge motions only fold them onto the flexion side.
+            controls=[motion_control(x,float((lambda u:abs(u) if x.one_sided else u)(rng.uniform(-.35,.35))*x.angle)) for x in chosen]
             result.append({'name':f'random_{i}','kind':'random','seed':31415,'controls':controls})
     return result
 
@@ -982,7 +1010,7 @@ def draw(layout,context):
             row=box.row(align=True);button(row,'Preview pose','PREVIEW_MOTION');button(row,'Restore pose','RESTORE_POSE')
             box.prop(p,'motion_advanced')
             if p.motion_advanced:
-                box.prop(x,'extra_angle')
+                box.prop(x,'extra_angle');box.prop(x,'one_sided')
                 box.prop(x,'axis');box.prop(x,'separate_axis')
                 if x.separate_axis:box.prop(x,'target_axis')
                 box.label(text='Rotation sharing (leave empty to use only the target bone above)')

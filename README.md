@@ -8,7 +8,7 @@
 
 [Paper](docs/paper/SBCST.pdf) · [Technical Report](docs/technical-report.md) · [User Guide](USER_GUIDE.md) · [Downloads](https://github.com/tomTom1010-IEE/KK_Modder-BatchTool/releases) · [License](LICENSE)
 
-Blender add-on **2.5.1** · Blender **4.3+ declared minimum** · Local case studies on **Blender 5.2** · AGPL-3.0-only
+Blender add-on **2.6.0** · Blender **4.3+ declared minimum** · Local case studies on **Blender 5.2** · AGPL-3.0-only
 
 </div>
 
@@ -31,11 +31,11 @@ Two complementary workflows share the same principle:
 | Fit transported source motion with constrained optimization. | Repair spatial discontinuities, then optionally refine body–shoe separation over foot poses. |
 | Optionally refine a selected wrist/hand region in a second stage. | Compare field-only A with gap-refined B on independent poses. |
 
-The add-on also includes bone grafting, a conservative beginner workflow, whole-chain export cleanup, MMD garment preprocessing, and a companion Unity component-setup tool. **Static garment modeling and runtime cloth/secondary-motion simulation remain separate tasks.**
+The add-on also includes bone grafting, a conservative beginner workflow, whole-chain export cleanup, MMD garment preprocessing, a companion Unity component-setup tool and, since 2.6, **Garment Fit (L0)**: static fitting of Shinano garments onto the reference KK body, in its own **garment fit** tab (it uses your own Shinano 1.02; no Shinano data is distributed). **Other static garment modeling and runtime cloth/secondary-motion simulation remain separate tasks.**
 
 **Total influence compatibility (2.5.1):** new configurations default to four total influences per vertex, counting body bones, retained dynamics, and enabled fingers together. Legacy configurations and API contexts without an explicit policy retain unlimited behavior. Budget-aware support selection precedes continuous optimization; optional dynamic approximation is **off by default**. Unresolved vertices remain unchanged and are reported, so successful fitting does not necessarily mean strict four-influence compatibility. The shared **Runtime influence compatibility** box appears in the beginner panel, garment Stage 3, and the shoe panel. [Controls and limits](docs/influence-limits.md) · [User instructions](USER_GUIDE.md#choose-a-total-influence-policy).
 
-The **2.x** release line denotes the optimization-based workflow. **2.5** refines total-influence-constrained fitting; the **.1** patch adds compatibility for terminal `.` / `_` bone-name separators and related small fixes. The core SBCST method is retained.
+The **2.x** release line denotes the optimization-based workflow. **2.5** refines total-influence-constrained fitting; the **.1** patch adds compatibility for terminal `.` / `_` bone-name separators and related small fixes. **2.6** adds Garment Fit (L0) and fixes two weight-solver issues: a step capped by the trust region no longer ends the contact loop early, and elbow/knee training poses sample flexion only. The core SBCST method is retained.
 
 ### Four-influence deployment study
 

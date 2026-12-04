@@ -71,6 +71,18 @@ class OptimizerTests(unittest.TestCase):
         self.assertEqual(report['status'],'solved')
         self.assertGreaterEqual(opt.skin(rest,mats,out)[1,0,2],-1e-7)
 
+    def test_trust_region_does_not_truncate_when_contacts_stay_clear(self):
+        rest,mats,w0,wanted,fixed=self.fixture()
+        far=opt.TriangleSurface(np.array([[-50.,-50,-10],[50,-50,-10],[0,50,-10]]),[[0,1,2]])
+        args=(rest,mats,w0,opt.skin(rest,mats,wanted),[0,0,1],np.array([[.8,.2],[.5,.5]]),fixed,np.ones_like(fixed),[],[0,1,1])
+        out,report=opt.solve(*args,prior=1e-7,smooth=0,surfaces={1:far},trust=.1,max_contact_steps=8)
+        np.testing.assert_allclose(out,wanted,atol=2e-6)
+        self.assertTrue(report['history'][0]['trust_active'])
+        self.assertFalse(report['trust_limited'])
+        out,report=opt.solve(*args,prior=1e-7,smooth=0,surfaces={1:far},trust=.1,max_contact_steps=2)
+        self.assertTrue(report['trust_limited'])
+        self.assertLessEqual(np.max(abs(out-w0)),.2000001)
+
     def test_invalid_budget_rejected(self):
         rest,mats,w0,wanted,fixed=self.fixture()
         with self.assertRaises(ValueError):

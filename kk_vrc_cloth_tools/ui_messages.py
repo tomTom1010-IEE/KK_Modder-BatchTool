@@ -46,6 +46,8 @@ PAIRS = r'''识别依据|Recognition source
 目标使用独立世界轴|Use a separate target world axis
 目标世界旋转轴|Target world rotation axis
 额外训练幅度（0 为关闭）|Additional training angle (0 disables)
+仅屈曲方向|Flexion direction only
+铰链关节：正角度为屈曲；负角度会反关节，不参与采样|Hinge joint: positive angles flex, negative angles would hyperextend and are not sampled
 源骨架识别表|Source rig profile
 已有 VRC 表|Existing VRC profile
 MMD 通用|Generic MMD
@@ -730,7 +732,7 @@ def format_message(template, **values):
         return template.format(**values)
     return pgettext_iface(template).format(**values)
 
-TEMPLATES.update({})
+TEMPLATES.update({'Updated {v0} hinge poses to the flexion direction only.': '已将 {v0} 条铰链关节动作改为仅屈曲方向。'})
 
 ZH_TO_EN.update({
  '求解环境':'Solver Environment',

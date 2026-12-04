@@ -4,9 +4,9 @@
 bl_info = {
     "name": "KK/VRC Cloth Tools",
     "author": "tomTomIEE + Codex",
-    "version": (2, 5, 1),
+    "version": (2, 6, 0),
     "blender": (4, 3, 0),
-    "location": "View3D > Sidebar > KK/VRC Tools / model preprocess / mannual edit / config",
+    "location": "View3D > Sidebar > KK/VRC Tools / garment fit / model preprocess / mannual edit / config",
     "description": "Batch tools for grafting VRC clothing bones and remapping weights to Koikatsu armatures.",
     "category": "Rigging",
 }
@@ -39,7 +39,12 @@ if "bpy" in locals():
     from . import ui, export_cleanup
     from . import mmd_preprocess_rules, mmd_preprocess, mmd_preprocess_ui
     from . import accessory_rules, accessory_preprocess, accessory_ui
+    from .garment_l0 import diagnostics as garment_fit_diagnostics, process as garment_fit_process
+    from .garment_l0 import environment as garment_fit_environment, attachment as garment_fit_attachment
+    from .garment_l0 import blender_export as garment_fit_export, blender_writeback as garment_fit_writeback
+    from .garment_l0 import ui as garment_fit_ui
 
+    garment_fit_ui.shutdown()
     importlib.reload(bone_names)
     importlib.reload(bone_names_ui)
     solver_setup.shutdown()
@@ -58,6 +63,9 @@ if "bpy" in locals():
     for _module in (common, bone_rules, vrc_bone_rules, vrc_kk_mapping, graft, weights_body, weights_torso, weights_breast, weights_transfer, weights_hybrid, weight_features, weights_features, optimizer_scope, weights_optimization, optimizer_validation, workflow_regions, workflow_presets, region_patterns, optimizer_profiles, workflow, workflow_beginner, shoe_field, shoe_presets, shoe_workflow, shoe_ui, glove_align, bone_cleanup, topology_export, translations, ui, export_cleanup, mmd_preprocess_rules, mmd_preprocess, mmd_preprocess_ui):
         importlib.reload(_module)
     for _module in (accessory_rules,accessory_preprocess,accessory_ui):
+        importlib.reload(_module)
+    for _module in (garment_fit_diagnostics, garment_fit_process, garment_fit_environment, garment_fit_attachment,
+                    garment_fit_export, garment_fit_writeback, garment_fit_ui):
         importlib.reload(_module)
 else:
     from . import bone_names, bone_names_ui
@@ -85,6 +93,7 @@ else:
     from . import ui, export_cleanup
     from . import mmd_preprocess_rules, mmd_preprocess, mmd_preprocess_ui
     from . import accessory_rules, accessory_preprocess, accessory_ui
+    from .garment_l0 import ui as garment_fit_ui
 
 import bpy
 from . import influence_blender
@@ -124,6 +133,7 @@ CLASSES = (
     ui.KKVRC_PT_cloth_tools,
     ui.KKVRC_PT_manual_tools,
     *export_cleanup.CLASSES,
+    *garment_fit_ui.CLASSES,
 )
 
 
@@ -138,6 +148,7 @@ def register():
     bpy.types.Scene.kkvrc_cloth_tools = bpy.props.PointerProperty(type=ui.KKVRC_ClothToolsProperties)
     bpy.types.Scene.kkvrc_weight_workflow = bpy.props.PointerProperty(type=workflow.KKVRC_WorkflowProperties)
     bpy.types.Scene.kkvrc_shoes = bpy.props.PointerProperty(type=shoe_ui.KKVRC_ShoeSettings)
+    garment_fit_ui.register_properties()
     from . import influence_blender
     # addon_utils enables add-ons inside RestrictBlend: scene access becomes
     # available only after registration returns. Direct/script registration can
@@ -161,6 +172,8 @@ def unregister():
         bpy.app.handlers.load_post.remove(influence_blender.migrate_existing)
     solver_setup.shutdown()
     workflow.stop_jobs()
+    garment_fit_ui.shutdown()
+    garment_fit_ui.unregister_properties()
     if hasattr(bpy.types.Scene,'kkvrc_accessory'):
         del bpy.types.Scene.kkvrc_accessory
     if hasattr(bpy.types.Scene, 'kkvrc_mmd_preprocess'):
